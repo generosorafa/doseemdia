@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasOnlyMedicationFields() {
+      return request.resource.data.keys().hasOnly([
+        'name',
+        'amount',
+        'unit',
+        'mode',
+        'intervalHours',
+        'times',
+        'startsAt',
+        'durationDays',
+        'notes',
+        'privateNotifications',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function hasRequiredMedicationFields() {
+      return request.resource.data.keys().hasAll([
+        'name',
+        'amount',
+        'unit',
+        'mode',
+        'startsAt',
+        'durationDays',
+        'privateNotifications',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function validOptionalMedicationFields() {
+      return (
+        !('intervalHours' in request.resource.data) ||
+        (
+          request.resource.data.intervalHours is int &&
+          request.resource.data.intervalHours >= 1 &&
+          request.resource.data.intervalHours <= 168
+        )
+      ) && (
+        !('times' in request.resource.data) ||
+        (
+          request.resource.data.times is list &&
+          request.resource.data.times.size() >= 1 &&
+          request.resource.data.times.size() <= 24
+        )
+      ) && (
+        !('notes' in request.resource.data) ||
+        (
+          request.resource.data.notes is string &&
+          request.resource.data.notes.size() <= 1000
+        )
+      );
+    }
+
+    function validMedication() {
+      return hasOnlyMedicationFields() &&
+        hasRequiredMedicationFields() &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() >= 1 &&
+        request.resource.data.name.size() <= 120 &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 &&
+        request.resource.data.amount <= 100000 &&
+        request.resource.data.unit is string &&
+        request.resource.data.unit.size() >= 1 &&
+        request.resource.data.unit.size() <= 40 &&
+        request.resource.data.mode in ['interval', 'times'] &&
+        request.resource.data.startsAt is timestamp &&
+        request.resource.data.durationDays is int &&
+        request.resource.data.durationDays >= 1 &&
+        request.resource.data.durationDays <= 365 &&
+        request.resource.data.privateNotifications is bool &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp &&
+        validOptionalMedicationFields() &&
+        (
+          (
+            request.resource.data.mode == 'interval' &&
+            'intervalHours' in request.resource.data &&
+            !('times' in request.resource.data)
+          ) ||
+          (
+            request.resource.data.mode == 'times' &&
+            'times' in request.resource.data &&
+            !('intervalHours' in request.resource.data)
+          )
+        );
+    }
+
+    function validDose() {
+      return request.resource.data.keys().hasOnly([
+          'scheduledAt',
+          'status',
+          'recordedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'scheduledAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        request.resource.data.scheduledAt is timestamp &&
+        request.resource.data.status in ['pending', 'taken', 'skipped'] &&
+        (
+          !('recordedAt' in request.resource.data) ||
+          request.resource.data.recordedAt is timestamp
+        ) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read, write: if false;
+
+      match /medications/{medicationId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validMedication();
+        allow update: if isOwner(uid) &&
+          validMedication() &&
+          request.resource.data.createdAt == resource.data.createdAt;
+
+        match /doses/{doseId} {
+          allow read, delete: if isOwner(uid);
+          allow create: if isOwner(uid) && validDose();
+          allow update: if isOwner(uid) &&
+            validDose() &&
+            request.resource.data.createdAt == resource.data.createdAt &&
+            request.resource.data.scheduledAt == resource.data.scheduledAt;
+        }
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

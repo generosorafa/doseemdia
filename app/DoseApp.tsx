@@ -39,6 +39,13 @@ import {
   type Medication,
   type ScheduleMode,
 } from "./schedule";
+import {
+  firebaseConfigured,
+  observeFirebaseAccount,
+  signInWithGoogle,
+  signOutFirebase,
+  type FirebaseAccount,
+} from "./firebase-client";
 import { useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "dose-em-dia:v1";
@@ -602,6 +609,18 @@ export default function DoseApp() {
   const [showAdd, setShowAdd] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [medications, setMedications] = useState<Medication[]>([]);
+  const [account, setAccount] = useState<FirebaseAccount | null>(null);
+  const [authReady, setAuthReady] = useState(!firebaseConfigured);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    return observeFirebaseAccount((currentAccount) => {
+      setAccount(currentAccount);
+      setAuthReady(true);
+    });
+  }, []);
 
   useEffect(() => {
     let savedMedications: Medication[] = [];
@@ -760,6 +779,45 @@ export default function DoseApp() {
     setMobileMenu(false);
   }
 
+  async function connectGoogleAccount() {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Não foi possível entrar.";
+      setAuthError(
+        message.includes("popup-closed-by-user")
+          ? "A entrada foi cancelada antes da conclusão."
+          : "Não foi possível conectar a conta Google. Tente novamente.",
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function disconnectGoogleAccount() {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      await signOutFirebase();
+    } catch {
+      setAuthError("Não foi possível sair da conta. Tente novamente.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  const accountInitials =
+    account?.displayName
+      ?.split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() ?? "RA";
+
   const nav = (
     <>
       <NavButton
@@ -843,7 +901,7 @@ export default function DoseApp() {
           <div className="topbar-actions">
             <span className="local-chip">
               <LockKeyhole size={14} />
-              Privado neste aparelho
+              {account ? "Conta conectada · dados locais" : "Privado neste aparelho"}
             </span>
             <button
               className="notification-button"
@@ -852,8 +910,11 @@ export default function DoseApp() {
               <Bell size={19} />
               <span />
             </button>
-            <button className="profile-button" aria-label="Perfil local">
-              RA
+            <button
+              className="profile-button"
+              aria-label={account ? "Conta Google conectada" : "Perfil local"}
+            >
+              {accountInitials}
             </button>
           </div>
         </header>
@@ -1199,21 +1260,88 @@ export default function DoseApp() {
                     </span>
                     <div>
                       <h2>Conta e sincronização</h2>
-                      <p>Desativadas durante a validação.</p>
+                      <p>
+                        {firebaseConfigured
+                          ? "Login Google disponível no ambiente de testes."
+                          : "Aguardando o projeto Firebase de testes."}
+                      </p>
                     </div>
                   </div>
-                  <div className="future-row">
-                    <div className="google-g" aria-hidden="true">
-                      G
+                  {!firebaseConfigured ? (
+                    <div className="future-row configuration-row">
+                      <div className="google-g" aria-hidden="true">
+                        G
+                      </div>
+                      <span>
+                        <strong>Configuração protegida</strong>
+                        <small>
+                          O botão será liberado após conectarmos o projeto de
+                          homologação.
+                        </small>
+                      </span>
+                      <span className="soon-label">Preparando</span>
                     </div>
-                    <span>
-                      <strong>Continuar com Google</strong>
-                      <small>
-                        Será ativado apenas após revisão das regras de acesso.
-                      </small>
-                    </span>
-                    <span className="soon-label">Em breve</span>
-                  </div>
+                  ) : !authReady ? (
+                    <div className="future-row configuration-row">
+                      <div className="google-g" aria-hidden="true">
+                        G
+                      </div>
+                      <span>
+                        <strong>Verificando sessão</strong>
+                        <small>Conferindo sua conta com segurança.</small>
+                      </span>
+                    </div>
+                  ) : account ? (
+                    <div className="future-row connected">
+                      <div className="google-g" aria-hidden="true">
+                        G
+                      </div>
+                      <span>
+                        <strong>{account.displayName ?? "Conta Google"}</strong>
+                        <small>
+                          {account.email ??
+                            "Autenticada no ambiente de testes"}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={disconnectGoogleAccount}
+                        disabled={authBusy}
+                      >
+                        Sair
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="future-row account-button"
+                      onClick={connectGoogleAccount}
+                      disabled={authBusy}
+                    >
+                      <div className="google-g" aria-hidden="true">
+                        G
+                      </div>
+                      <span>
+                        <strong>
+                          {authBusy ? "Conectando…" : "Continuar com Google"}
+                        </strong>
+                        <small>
+                          Use apenas uma conta de testes nesta etapa.
+                        </small>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                  <p className="sync-safety-note">
+                    O login não envia seus medicamentos: eles continuam
+                    somente neste aparelho até a sincronização passar pelos
+                    testes de isolamento.
+                  </p>
+                  {authError && (
+                    <p className="form-error auth-error" role="alert">
+                      {authError}
+                    </p>
+                  )}
                 </section>
 
                 <section className="settings-card danger-card">
