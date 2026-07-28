@@ -1083,6 +1083,35 @@ button:disabled {
   border-radius: 11px;
 }
 
+.future-row.account-button {
+  width: 100%;
+  color: var(--ink);
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+}
+
+.future-row.account-button:hover {
+  background: var(--mint-pale);
+}
+
+.future-row.connected {
+  background: var(--mint-pale);
+  border: 1px solid #d7ede3;
+}
+
+.future-row.connected > button {
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 800;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
 .google-g {
   display: grid;
   width: 34px;
@@ -1118,6 +1147,17 @@ button:disabled {
   font-weight: 800;
   background: var(--mint-pale);
   border-radius: 999px;
+}
+
+.sync-safety-note {
+  margin: 10px 2px 0;
+  color: var(--ink-soft);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.auth-error {
+  margin-top: 10px;
 }
 
 .danger-button {

@@ -10,9 +10,11 @@
     "build": "vinext build",
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs tests/schedule.test.mjs",
+    "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --project doseemdia-rules-test --only firestore \"node --test tests/firestore.rules.test.mjs\"",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
   "dependencies": {
+    "firebase": "^12.16.0",
     "lucide-react": "^1.27.0",
     "next": "^16.2.12",
     "postcss": "8.5.18",
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.48.0",
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",

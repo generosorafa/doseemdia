@@ -2,10 +2,11 @@
 
 ## Estado atual
 
-O MVP salva a rotina apenas no navegador. Não existe banco de dados, conta,
-integração com Google ou painel administrativo. Isso reduz o impacto de um
-incidente remoto, mas não protege contra alguém que obtenha acesso ao aparelho
-ou ao perfil do navegador.
+O MVP salva a rotina apenas no navegador. A fundação de login Google pode ser
+ativada em um projeto Firebase de testes, mas a sincronização de medicamentos
+continua bloqueada. Não existe painel administrativo ou banco remoto conectado
+à interface. Isso reduz o impacto de um incidente remoto, mas não protege
+contra alguém que obtenha acesso ao aparelho ou ao perfil do navegador.
 
 Dados de medicamentos nunca devem aparecer em URLs, analytics, logs, relatórios
 de erro ou mensagens de suporte sem autorização explícita.
@@ -21,11 +22,12 @@ Estrutura proposta:
 ```text
 users/{uid}
   medications/{medicationId}
-  doseRecords/{recordId}
-  preferences/default
+    doses/{doseId}
 ```
 
-Regra mínima de isolamento:
+As regras versionadas em `firestore.rules` negam tudo por padrão, conferem o
+`uid` no caminho, limitam campos e tipos e impedem alterações em datas
+imutáveis. A regra abaixo ilustra apenas o princípio de isolamento:
 
 ```text
 match /users/{userId}/{document=**} {
@@ -37,9 +39,10 @@ match /users/{userId}/{document=**} {
 Antes da ativação:
 
 - Projetos separados para desenvolvimento e produção.
-- Regras testadas no emulador com tentativas de acesso cruzado.
+- Regras testadas no emulador com tentativas de acesso cruzado. Execute
+  `npm run test:rules` antes de cada publicação das regras.
 - Negar tudo por padrão.
-- App Check monitorado e posteriormente aplicado.
+- App Check com reCAPTCHA Enterprise monitorado e posteriormente aplicado.
 - Limites de tamanho, tipo e campos permitidos em cada documento.
 - Exportação, exclusão de conta e política de retenção implementadas.
 - Backups criptografados e restauração testada.
