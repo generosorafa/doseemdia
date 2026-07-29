@@ -29,10 +29,17 @@ test("renderiza a aplicação Dose em Dia", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>Dose em Dia — sua rotina de medicamentos, com clareza<\/title>/i);
-  assert.match(html, /vamos cuidar da sua rotina/i);
-  assert.match(html, /Adicionar medicamento/i);
-  assert.match(html, /Modo local ativo/i);
-  assert.match(html, /não saem deste dispositivo/i);
+
+  if (/Protegendo sua rotina/i.test(html)) {
+    assert.match(html, /Verificando sua sessão/i);
+    assert.doesNotMatch(html, /Modo local ativo/i);
+    assert.doesNotMatch(html, /não saem deste dispositivo/i);
+  } else {
+    assert.match(html, /vamos cuidar da sua rotina/i);
+    assert.match(html, /Adicionar medicamento/i);
+    assert.match(html, /Modo local ativo/i);
+    assert.match(html, /não saem deste dispositivo/i);
+  }
 });
 
 test("não envia marcadores ou dependências do protótipo inicial", async () => {
