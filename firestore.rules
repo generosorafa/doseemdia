@@ -1,0 +1,159 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validMedicationId(medicationId) {
+      return medicationId.size() >= 8 && medicationId.size() <= 100;
+    }
+
+    function validMedication(data) {
+      return data.keys().hasAll([
+          'name',
+          'amount',
+          'unit',
+          'mode',
+          'startsAt',
+          'durationDays',
+          'privateNotifications',
+          'createdAt',
+          'updatedAt',
+          'syncState'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'amount',
+          'unit',
+          'mode',
+          'intervalHours',
+          'times',
+          'startsAt',
+          'durationDays',
+          'notes',
+          'privateNotifications',
+          'createdAt',
+          'updatedAt',
+          'syncState'
+        ])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000
+        && data.unit is string
+        && data.unit.size() >= 1
+        && data.unit.size() <= 40
+        && data.mode in ['interval', 'times']
+        && (
+          (
+            data.mode == 'interval'
+            && data.intervalHours is int
+            && data.intervalHours >= 1
+            && data.intervalHours <= 168
+            && !('times' in data)
+          )
+          ||
+          (
+            data.mode == 'times'
+            && data.times is list
+            && data.times.size() >= 1
+            && data.times.size() <= 24
+            && !('intervalHours' in data)
+          )
+        )
+        && data.startsAt is timestamp
+        && data.durationDays is int
+        && data.durationDays >= 1
+        && data.durationDays <= 365
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.privateNotifications is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.syncState in ['uploading', 'ready'];
+    }
+
+    function validDoseId(doseId) {
+      return doseId.size() >= 8 && doseId.size() <= 100;
+    }
+
+    function validDose(data) {
+      return data.keys().hasAll([
+          'scheduledAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'scheduledAt',
+          'status',
+          'recordedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.scheduledAt is timestamp
+        && data.status in ['pending', 'taken', 'skipped']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          (data.status == 'pending' && !('recordedAt' in data))
+          ||
+          (
+            data.status in ['taken', 'skipped']
+            && data.recordedAt is timestamp
+          )
+        );
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /medications/{medicationId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && validMedicationId(medicationId)
+          && validMedication(request.resource.data);
+        allow update: if isOwner(userId)
+          && validMedicationId(medicationId)
+          && validMedication(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['syncState', 'updatedAt'])
+          && (
+            request.resource.data.syncState == resource.data.syncState
+            ||
+            (
+              resource.data.syncState == 'uploading'
+              && request.resource.data.syncState == 'ready'
+            )
+          );
+        allow delete: if isOwner(userId);
+
+        match /doses/{doseId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId)
+            && validDoseId(doseId)
+            && validDose(request.resource.data)
+            && exists(
+              /databases/$(database)/documents/users/$(userId)/medications/$(medicationId)
+            );
+          allow update: if isOwner(userId)
+            && validDoseId(doseId)
+            && validDose(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.scheduledAt == resource.data.scheduledAt
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'recordedAt', 'updatedAt']);
+          allow delete: if isOwner(userId);
+        }
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -9,13 +9,17 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "build:pages": "vite build --config vite.pages.config.ts",
+    "build:firebase": "vite build --config vite.firebase.config.ts",
     "generate:icons": "node scripts/generate-icons.mjs",
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs tests/schedule.test.mjs tests/theme.test.mjs",
     "test:pages": "npm run build:pages && node --test tests/pages-build.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern pages-dist --ignore-pattern .next"
+    "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --project doseemdia-rules-test --only firestore \"node --test tests/firestore.rules.test.mjs\"",
+    "verify:firebase": "npm run lint && npm test && npm run test:pages && npm run test:rules && npm run build:firebase",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern pages-dist --ignore-pattern firebase-dist --ignore-pattern .next"
   },
   "dependencies": {
+    "firebase": "^12.16.0",
     "lucide-react": "^1.27.0",
     "next": "^16.2.12",
     "postcss": "8.5.18",
@@ -25,6 +29,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.48.0",
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
@@ -41,6 +46,8 @@
     "wrangler": "^4.115.0"
   },
   "overrides": {
+    "brace-expansion": "5.0.8",
+    "minimatch": "10.2.6",
     "postcss": "8.5.18",
     "sharp": "0.35.0"
   },

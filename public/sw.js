@@ -1,4 +1,4 @@
-const CACHE_NAME = "dose-em-dia-shell-v4";
+const CACHE_NAME = "dose-em-dia-shell-v5";
 const SAFE_DESTINATIONS = new Set([
   "document",
   "script",
