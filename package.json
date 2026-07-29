@@ -14,8 +14,9 @@
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs tests/schedule.test.mjs tests/theme.test.mjs",
     "test:pages": "npm run build:pages && node --test tests/pages-build.test.mjs",
+    "test:hosting": "node --test tests/firebase-hosting.test.mjs",
     "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --project doseemdia-rules-test --only firestore \"node --test tests/firestore.rules.test.mjs\"",
-    "verify:firebase": "npm run lint && npm test && npm run test:pages && npm run test:rules && npm run build:firebase",
+    "verify:firebase": "npm run lint && npm test && npm run test:pages && npm run test:hosting && npm run test:rules && npm run build:firebase",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern pages-dist --ignore-pattern firebase-dist --ignore-pattern .next"
   },
   "dependencies": {

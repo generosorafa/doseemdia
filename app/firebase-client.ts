@@ -3,12 +3,10 @@
 import {
   browserLocalPersistence,
   getAuth,
-  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   setPersistence,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -137,13 +135,6 @@ export function observeFirebaseAccount(
   }
 
   const auth = getAuth(getClientApp());
-  void getRedirectResult(auth).catch((error: unknown) => {
-    onError(
-      error instanceof Error
-        ? error
-        : new Error("Não foi possível concluir a entrada com Google."),
-    );
-  });
 
   return onAuthStateChanged(
     auth,
@@ -158,15 +149,6 @@ export async function signInWithGoogle() {
 
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-
-  const useRedirect =
-    window.matchMedia("(max-width: 760px)").matches ||
-    window.matchMedia("(pointer: coarse)").matches;
-
-  if (useRedirect) {
-    await signInWithRedirect(auth, provider);
-    return null;
-  }
 
   const result = await signInWithPopup(auth, provider);
   return toAccount(result.user);

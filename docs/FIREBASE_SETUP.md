@@ -114,10 +114,18 @@ escopo possível.
 
 Navegadores com proteção contra armazenamento entre sites podem limitar o fluxo
 de redirecionamento quando o app está em um domínio e o `authDomain` em outro.
-Por isso, **não ative a nuvem no GitHub Pages para o teste de iPhone**. Publique
-primeiro um canal de prévia no Firebase Hosting, onde o domínio do app e o
-helper de autenticação pertencem ao mesmo site. Consulte as
-[boas práticas de redirecionamento][redirect-best-practices].
+Por isso, o app usa `signInWithPopup` também no celular e mantém o
+`authDomain` padrão `SEU_PROJECT_ID.firebaseapp.com`. Isso evita depender do
+armazenamento entre sites sem exigir uma nova URI OAuth.
+
+Se o fluxo for alterado futuramente para `signInWithRedirect`, use
+`SEU_PROJECT_ID.web.app` como `authDomain` e confira no cliente OAuth da Web:
+
+- origem JavaScript `https://SEU_PROJECT_ID.web.app`;
+- URI de redirecionamento
+  `https://SEU_PROJECT_ID.web.app/__/auth/handler`.
+
+Consulte as [boas práticas de redirecionamento][redirect-best-practices].
 
 O GitHub Pages pode continuar servindo a versão local enquanto a nuvem é
 validada.
