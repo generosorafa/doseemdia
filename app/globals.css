@@ -27,6 +27,24 @@
 
 html {
   background: var(--cream);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --ink: #e8f4f0;
+  --ink-soft: #9db1ab;
+  --navy: #173e38;
+  --navy-deep: #091411;
+  --mint: #64d8aa;
+  --mint-deep: #4bc394;
+  --mint-pale: #17372f;
+  --cream: #0e1715;
+  --paper: #14211e;
+  --line: #2a3b36;
+  --amber-pale: #3b2e1c;
+  --danger-pale: #3a2226;
+  --shadow: 0 16px 50px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
 }
 
 body {
@@ -222,6 +240,34 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.theme-button span {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.theme-button:hover {
+  color: var(--mint-deep);
+  background: var(--mint-pale);
 }
 
 .local-chip {
@@ -1554,6 +1600,148 @@ button:disabled {
   margin: 0;
 }
 
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(
+      circle at 78% 0%,
+      rgba(100, 216, 170, 0.08),
+      transparent 24rem
+    ),
+    var(--cream);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(14, 23, 21, 0.9);
+  border-bottom-color: rgba(232, 244, 240, 0.07);
+}
+
+html[data-theme="dark"] .theme-button,
+html[data-theme="dark"] .notification-button {
+  background: #172824;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .local-chip {
+  border-color: #285044;
+}
+
+html[data-theme="dark"] .notification-button span {
+  border-color: #172824;
+}
+
+html[data-theme="dark"] .main-panel,
+html[data-theme="dark"] .progress-card,
+html[data-theme="dark"] .privacy-card,
+html[data-theme="dark"] .calendar-card,
+html[data-theme="dark"] .medication-card,
+html[data-theme="dark"] .settings-card,
+html[data-theme="dark"] .simple-empty,
+html[data-theme="dark"] .history-list {
+  background: rgba(20, 33, 30, 0.94);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .privacy-card {
+  background: linear-gradient(135deg, #17372f, #14211e);
+}
+
+html[data-theme="dark"] .privacy-card-icon,
+html[data-theme="dark"] .calendar-icon,
+html[data-theme="dark"] .google-g {
+  background: #1b2d29;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .icon-button:hover,
+html[data-theme="dark"] .medication-card dl div,
+html[data-theme="dark"] .future-row,
+html[data-theme="dark"] .settings-actions button,
+html[data-theme="dark"] .preview-more,
+html[data-theme="dark"] .confirmation-note {
+  background: #192824;
+}
+
+html[data-theme="dark"] .empty-pill {
+  background: linear-gradient(145deg, #1d4035, #17312a);
+  border-color: #285044;
+}
+
+html[data-theme="dark"] .floating-check {
+  border-color: var(--paper);
+}
+
+html[data-theme="dark"] .progress-ring::before {
+  background: var(--paper);
+}
+
+html[data-theme="dark"] .progress-track {
+  background: #253631;
+}
+
+html[data-theme="dark"] .dose-card {
+  background: #17231f;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .dose-card.taken {
+  background: #173029;
+  border-color: #275044;
+}
+
+html[data-theme="dark"] .dose-card.skipped {
+  background: #221f1c;
+}
+
+html[data-theme="dark"] .skip-button,
+html[data-theme="dark"] .undo-button {
+  background: #1a2925;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .loading-state {
+  background: linear-gradient(90deg, #17231f 25%, #20322d 50%, #17231f 75%);
+  background-size: 200% 100%;
+}
+
+html[data-theme="dark"] .history-status.skipped {
+  background: #322a25;
+}
+
+html[data-theme="dark"] .modal {
+  background: #14211e;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .input-suffix,
+html[data-theme="dark"] .schedule-choice label {
+  color: var(--ink);
+  background: #182723;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .input-suffix > span {
+  background: #1e302b;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .field > span,
+html[data-theme="dark"] .schedule-choice legend {
+  color: var(--ink-soft);
+}
+
+html[data-theme="dark"] .privacy-toggle,
+html[data-theme="dark"] .review-summary {
+  background: #173029;
+  border-color: #285044;
+}
+
+html[data-theme="dark"] .preview-list,
+html[data-theme="dark"] .preview-row {
+  border-color: var(--line);
+}
+
 .bottom-nav,
 .mobile-brand-row,
 .mobile-close {
@@ -1623,6 +1811,7 @@ button:disabled {
     position: sticky;
     top: 0;
     z-index: 10;
+    justify-content: space-between;
     height: 56px;
     padding: 0 14px;
     background: rgba(255, 255, 255, 0.92);
@@ -1665,6 +1854,23 @@ button:disabled {
   }
 
   .topbar-actions {
+    display: flex;
+    gap: 0;
+  }
+
+  .topbar-actions .notification-button,
+  .topbar-actions .profile-button {
+    display: none;
+  }
+
+  .theme-button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 11px;
+  }
+
+  .theme-button span {
     display: none;
   }
 
@@ -1726,6 +1932,12 @@ button:disabled {
     box-shadow: none;
   }
 
+  html[data-theme="dark"] .main-panel {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
   .panel-heading {
     display: none;
   }
@@ -1736,6 +1948,11 @@ button:disabled {
     background: #f7faf8;
     border: 1px solid #e4ede8;
     border-radius: 20px;
+  }
+
+  html[data-theme="dark"] .empty-state {
+    background: #14211e;
+    border-color: var(--line);
   }
 
   .empty-visual {
