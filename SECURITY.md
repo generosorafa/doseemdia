@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-O MVP salva a rotina apenas no navegador. Não existe banco de dados, conta,
-integração com Google ou painel administrativo. Isso reduz o impacto de um
-incidente remoto, mas não protege contra alguém que obtenha acesso ao aparelho
-ou ao perfil do navegador.
+O GitHub Pages continua no modo local enquanto as variáveis Firebase estiverem
+vazias. O código possui uma camada de login Google e Firestore pronta para
+validação em um projeto de desenvolvimento. Ela não deve ser ativada no site
+público antes da publicação e dos testes das regras.
 
 Dados de medicamentos nunca devem aparecer em URLs, analytics, logs, relatórios
 de erro ou mensagens de suporte sem autorização explícita.
@@ -16,32 +16,27 @@ Login com Google identifica o usuário; ele não isola os documentos sozinho.
 Quando a nuvem for ativada, todas as leituras e gravações deverão ser validadas
 por regras do Firestore usando o `uid` autenticado.
 
-Estrutura proposta:
+Estrutura implementada:
 
 ```text
-users/{uid}
-  medications/{medicationId}
-  doseRecords/{recordId}
-  preferences/default
+users/{uid}/medications/{medicationId}
+users/{uid}/medications/{medicationId}/doses/{doseId}
 ```
 
-Regra mínima de isolamento:
-
-```text
-match /users/{userId}/{document=**} {
-  allow read, write:
-    if request.auth != null && request.auth.uid == userId;
-}
-```
+O arquivo `firestore.rules` exige o `uid`, fecha o esquema de campos, preserva
+campos imutáveis e nega todo caminho não previsto. Os testes do emulador usam
+duas contas, acesso anônimo, campos inválidos e consultas globais.
 
 Antes da ativação:
 
 - Projetos separados para desenvolvimento e produção.
-- Regras testadas no emulador com tentativas de acesso cruzado.
+- Regras testadas no emulador com tentativas de acesso cruzado (`npm run
+  test:rules`).
 - Negar tudo por padrão.
 - App Check monitorado e posteriormente aplicado.
 - Limites de tamanho, tipo e campos permitidos em cada documento.
-- Exportação, exclusão de conta e política de retenção implementadas.
+- Exportação e exclusão dos dados clínicos implementadas; exclusão da identidade
+  Auth e política de retenção precisam ser fechadas antes de produção.
 - Backups criptografados e restauração testada.
 - Sem credenciais administrativas no navegador.
 - Contas administrativas com MFA e privilégio mínimo.
@@ -50,12 +45,17 @@ Antes da ativação:
 - Avaliação jurídica/LGPD antes de receber dados de saúde na nuvem.
 
 A configuração pública do SDK Firebase identifica o projeto, mas não substitui
-autorização. A proteção depende principalmente das Security Rules e do App
-Check, conforme a documentação oficial:
+autorização. A proteção depende principalmente das Security Rules, do Auth e do
+App Check. O Firestore usa cache somente em memória; a sessão Google continua
+persistida pelo Firebase Authentication.
 
 - https://firebase.google.com/docs/firestore/security/rules-conditions
 - https://firebase.google.com/docs/app-check/web/recaptcha-provider
 - https://firebase.google.com/docs/projects/api-keys
+
+O procedimento completo, incluindo ordem de publicação, App Check, teste em
+dois aparelhos e resposta a incidentes, está em
+[`docs/FIREBASE_SETUP.md`](./docs/FIREBASE_SETUP.md).
 
 ## Bloqueadores de produção
 

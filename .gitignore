@@ -30,6 +30,15 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# firebase local state and logs
+.firebaserc
+!.firebaserc.example
+/.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 
 # vercel
 .vercel
@@ -38,6 +47,7 @@ yarn-error.log*
 next-env.d.ts
 /dist/
 /pages-dist/
+/firebase-dist/
 /.wrangler/
 /outputs/
 /work/

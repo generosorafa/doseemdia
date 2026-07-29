@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleHelp,
+  Cloud,
   Clock3,
   Download,
   History,
@@ -14,14 +15,17 @@ import {
   Info,
   LayoutList,
   LockKeyhole,
+  LogOut,
   Menu,
   Moon,
   MoreHorizontal,
   Pill,
   Plus,
+  RefreshCw,
   RotateCcw,
   Settings,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Sun,
   Trash2,
@@ -46,6 +50,11 @@ import {
   THEME_STORAGE_KEY,
   type Theme,
 } from "./theme";
+import {
+  firebaseAppCheckConfigured,
+  firebaseConfigured,
+} from "./firebase-config";
+import type { FirebaseAccount } from "./firebase-client";
 import { useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "dose-em-dia:v1";
@@ -139,6 +148,258 @@ function Logo() {
   );
 }
 
+function LoginScreen({
+  busy,
+  error,
+  theme,
+  onSignIn,
+  onToggleTheme,
+}: {
+  busy: boolean;
+  error: string;
+  theme: Theme;
+  onSignIn: () => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <div className="login-shell">
+      <header className="login-topbar">
+        <Logo />
+        <button
+          className="theme-button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+          }
+        >
+          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          <span>{theme === "dark" ? "Claro" : "Escuro"}</span>
+        </button>
+      </header>
+
+      <main className="login-content">
+        <section className="login-card" aria-labelledby="login-title">
+          <span className="login-cloud-icon" aria-hidden="true">
+            <Cloud size={27} />
+          </span>
+          <p className="eyebrow">CONTA INDIVIDUAL E PROTEGIDA</p>
+          <h1 id="login-title">Sua rotina disponível em seus aparelhos.</h1>
+          <p className="login-copy">
+            Entre com sua conta Google para manter medicamentos, horários e
+            registros sincronizados com segurança.
+          </p>
+
+          <button
+            type="button"
+            className="google-login-button"
+            onClick={onSignIn}
+            disabled={busy}
+          >
+            <span className="google-g" aria-hidden="true">
+              G
+            </span>
+            <span>{busy ? "Conectando com segurança…" : "Continuar com Google"}</span>
+            {busy ? (
+              <RefreshCw className="spin" size={18} />
+            ) : (
+              <ChevronRight size={18} />
+            )}
+          </button>
+
+          {error && (
+            <p className="form-error login-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="login-assurances">
+            <article>
+              <ShieldCheck size={18} />
+              <span>
+                <strong>Acesso individual</strong>
+                Uma conta nunca pode acessar os dados de outra.
+              </span>
+            </article>
+            <article>
+              <Smartphone size={18} />
+              <span>
+                <strong>Sincronização privada</strong>
+                Seus registros acompanham sua própria conta Google.
+              </span>
+            </article>
+          </div>
+
+          <p className="login-footnote">
+            O login não concede acesso ao Google Agenda, contatos ou arquivos.
+            Essas integrações exigirão uma autorização separada.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function CloudLoadingScreen({
+  message,
+  theme,
+  onToggleTheme,
+}: {
+  message: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <div className="login-shell">
+      <header className="login-topbar">
+        <Logo />
+        <button
+          className="theme-button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+          }
+        >
+          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+      </header>
+      <main className="login-content">
+        <section className="cloud-loading-card" aria-live="polite">
+          <span>
+            <RefreshCw className="spin" size={24} />
+          </span>
+          <h1>Protegendo sua rotina</h1>
+          <p>{message}</p>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function CloudErrorScreen({
+  message,
+  theme,
+  busy,
+  onRetry,
+  onSignOut,
+  onToggleTheme,
+}: {
+  message: string;
+  theme: Theme;
+  busy: boolean;
+  onRetry: () => void;
+  onSignOut: () => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <div className="login-shell">
+      <header className="login-topbar">
+        <Logo />
+        <button
+          className="theme-button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+          }
+        >
+          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+      </header>
+      <main className="login-content">
+        <section className="cloud-loading-card cloud-error-card" role="alert">
+          <span>
+            <ShieldCheck size={24} />
+          </span>
+          <h1>Não exibimos dados incompletos</h1>
+          <p>{message}</p>
+          <div className="cloud-error-actions">
+            <button className="primary-button" onClick={onRetry}>
+              <RefreshCw size={17} />
+              Tentar novamente
+            </button>
+            <button className="text-button" onClick={onSignOut} disabled={busy}>
+              <LogOut size={17} />
+              Sair desta conta
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function MigrationDialog({
+  count,
+  busy,
+  error,
+  onImport,
+  onLater,
+}: {
+  count: number;
+  busy: boolean;
+  error: string;
+  onImport: () => void;
+  onLater: () => void;
+}) {
+  return (
+    <div className="modal-backdrop migration-backdrop" role="presentation">
+      <section
+        className="modal migration-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="migration-title"
+      >
+        <span className="migration-icon" aria-hidden="true">
+          <Cloud size={24} />
+        </span>
+        <p className="modal-step">MIGRAÇÃO CONFIRMADA PELO USUÁRIO</p>
+        <h2 id="migration-title">Encontramos dados neste aparelho.</h2>
+        <p>
+          {count === 1
+            ? "Existe 1 tratamento salvo somente neste navegador."
+            : `Existem ${count} tratamentos salvos somente neste navegador.`}{" "}
+          Podemos copiá-los para sua conta sem sobrescrever tratamentos que já
+          estejam na nuvem.
+        </p>
+
+        <div className="migration-safety">
+          <ShieldCheck size={18} />
+          <span>
+            Só continue se estes tratamentos pertencerem à pessoa conectada.
+            A versão local só será removida depois que o envio terminar com
+            sucesso.
+          </span>
+        </div>
+
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="text-button"
+            onClick={onLater}
+            disabled={busy}
+          >
+            Agora não
+          </button>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={onImport}
+            disabled={busy}
+          >
+            {busy ? <RefreshCw className="spin" size={18} /> : <Cloud size={18} />}
+            {busy ? "Transferindo…" : "Transferir para minha conta"}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function NavButton({
   active,
   icon,
@@ -162,7 +423,13 @@ function NavButton({
   );
 }
 
-function EmptyToday({ onAdd }: { onAdd: () => void }) {
+function EmptyToday({
+  onAdd,
+  cloud,
+}: {
+  onAdd: () => void;
+  cloud?: boolean;
+}) {
   return (
     <section className="empty-state">
       <div className="empty-visual" aria-hidden="true">
@@ -187,7 +454,9 @@ function EmptyToday({ onAdd }: { onAdd: () => void }) {
       </button>
       <p className="safety-caption">
         <ShieldCheck size={15} />
-        Nesta versão, seus dados ficam somente neste dispositivo.
+        {cloud
+          ? "Seus dados ficam vinculados somente à sua conta."
+          : "Nesta versão, seus dados ficam somente neste dispositivo."}
       </p>
     </section>
   );
@@ -263,11 +532,12 @@ function AddMedicationModal({
   onSave,
 }: {
   onClose: () => void;
-  onSave: (medication: Medication) => void;
+  onSave: (medication: Medication) => void | Promise<void>;
 }) {
   const [form, setForm] = useState<MedicationForm>(() => initialForm());
   const [step, setStep] = useState<"form" | "preview">("form");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const preview = useMemo(() => {
     try {
@@ -312,26 +582,36 @@ function AddMedicationModal({
     setStep("preview");
   }
 
-  function save() {
+  async function save() {
     const startsAt = new Date(
       `${form.startDate}T${form.startTime}`,
     ).toISOString();
-    onSave({
-      id: makeId("med"),
-      name: form.name.trim(),
-      amount: Number(form.amount),
-      unit: form.unit,
-      mode: form.mode,
-      intervalHours:
-        form.mode === "interval" ? Number(form.intervalHours) : undefined,
-      times: form.mode === "times" ? parseTimes(form.times) : undefined,
-      startsAt,
-      durationDays: Number(form.durationDays),
-      notes: form.notes.trim() || undefined,
-      privateNotifications: form.privateNotifications,
-      createdAt: new Date().toISOString(),
-      doses: preview,
-    });
+    setSaving(true);
+    setError("");
+    try {
+      await onSave({
+        id: makeId("med"),
+        name: form.name.trim(),
+        amount: Number(form.amount),
+        unit: form.unit,
+        mode: form.mode,
+        intervalHours:
+          form.mode === "interval" ? Number(form.intervalHours) : undefined,
+        times: form.mode === "times" ? parseTimes(form.times) : undefined,
+        startsAt,
+        durationDays: Number(form.durationDays),
+        notes: form.notes.trim() || undefined,
+        privateNotifications: form.privateNotifications,
+        createdAt: new Date().toISOString(),
+        doses: preview,
+      });
+    } catch {
+      setError(
+        "Não foi possível salvar com segurança. Confira sua conexão e tente novamente.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -591,17 +871,25 @@ function AddMedicationModal({
               </p>
             </div>
 
+            {error && <p className="form-error">{error}</p>}
+
             <div className="modal-actions">
               <button
                 type="button"
                 className="text-button"
                 onClick={() => setStep("form")}
+                disabled={saving}
               >
                 Voltar e editar
               </button>
-              <button type="button" className="primary-button" onClick={save}>
-                <Check size={18} />
-                Confirmar e salvar
+              <button
+                type="button"
+                className="primary-button"
+                onClick={save}
+                disabled={saving}
+              >
+                {saving ? <RefreshCw size={18} /> : <Check size={18} />}
+                {saving ? "Salvando com segurança…" : "Confirmar e salvar"}
               </button>
             </div>
           </div>
@@ -618,6 +906,20 @@ export default function DoseApp() {
   const [hydrated, setHydrated] = useState(false);
   const [medications, setMedications] = useState<Medication[]>([]);
   const [theme, setTheme] = useState<Theme>("light");
+  const [account, setAccount] = useState<FirebaseAccount | null>(null);
+  const [authReady, setAuthReady] = useState(!firebaseConfigured);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [cloudReady, setCloudReady] = useState(!firebaseConfigured);
+  const [cloudError, setCloudError] = useState("");
+  const [operationError, setOperationError] = useState("");
+  const [syncNotice, setSyncNotice] = useState("");
+  const [pendingLocalMedications, setPendingLocalMedications] = useState<
+    Medication[]
+  >([]);
+  const [migrationDismissed, setMigrationDismissed] = useState(false);
+  const [migrationBusy, setMigrationBusy] = useState(false);
+  const [migrationError, setMigrationError] = useState("");
 
   useEffect(() => {
     let themeTimer: ReturnType<typeof setTimeout>;
@@ -676,15 +978,101 @@ export default function DoseApp() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) savedMedications = JSON.parse(saved);
     } catch {
-      localStorage.removeItem(STORAGE_KEY);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // O navegador pode bloquear o armazenamento local.
+      }
     }
 
     const frame = requestAnimationFrame(() => {
-      setMedications(savedMedications);
+      setPendingLocalMedications(savedMedications);
+      if (!firebaseConfigured) setMedications(savedMedications);
       setHydrated(true);
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+
+    let active = true;
+    let unsubscribe = () => undefined;
+
+    void import("./firebase-client")
+      .then(({ observeFirebaseAccount }) => {
+        if (!active) return;
+        unsubscribe = observeFirebaseAccount(
+          (currentAccount) => {
+            setAccount(currentAccount);
+            setAuthReady(true);
+            setAuthError("");
+            setCloudReady(!currentAccount);
+            setCloudError("");
+            setMedications([]);
+            if (!currentAccount) setSyncNotice("");
+          },
+          (error) => {
+            setAuthReady(true);
+            setAuthError(
+              error.message.includes("popup-closed-by-user")
+                ? "A entrada foi cancelada antes da conclusão."
+                : "Não foi possível confirmar sua conta Google. Tente novamente.",
+            );
+          },
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthReady(true);
+        setAuthError(
+          "Não foi possível carregar a conexão segura. Atualize a página e tente novamente.",
+        );
+      });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseConfigured || !account) return;
+
+    let active = true;
+    let unsubscribe = () => undefined;
+
+    void import("./firebase-client")
+      .then(({ observeUserMedications }) => {
+        if (!active) return;
+        unsubscribe = observeUserMedications(
+          account.uid,
+          (cloudMedications) => {
+            setMedications(cloudMedications);
+            setCloudReady(true);
+            setCloudError("");
+          },
+          () => {
+            setCloudReady(true);
+            setCloudError(
+              "Não foi possível sincronizar sua rotina. Nenhuma alteração local foi enviada.",
+            );
+          },
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        setCloudReady(true);
+        setCloudError(
+          "A conexão segura não carregou. Nenhum dado foi exibido ou alterado.",
+        );
+      });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [account]);
 
   function toggleTheme() {
     const nextTheme: Theme = theme === "dark" ? "light" : "dark";
@@ -705,6 +1093,75 @@ export default function DoseApp() {
     setTheme(nextTheme);
   }
 
+  async function connectGoogleAccount() {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const { signInWithGoogle } = await import("./firebase-client");
+      await signInWithGoogle();
+    } catch (error) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : "";
+      setAuthError(
+        code.includes("popup-closed-by-user")
+          ? "A entrada foi cancelada antes da conclusão."
+          : code.includes("popup-blocked")
+            ? "O navegador bloqueou a janela do Google. Libere pop-ups e tente novamente."
+            : "Não foi possível conectar sua conta Google. Tente novamente.",
+      );
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function disconnectGoogleAccount() {
+    setAuthBusy(true);
+    setOperationError("");
+    try {
+      const { signOutFirebase } = await import("./firebase-client");
+      await signOutFirebase();
+    } catch {
+      setOperationError("Não foi possível sair da conta. Tente novamente.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function migrateLocalData() {
+    if (!account || pendingLocalMedications.length === 0) return;
+
+    setMigrationBusy(true);
+    setMigrationError("");
+    try {
+      const { importLocalMedications } = await import("./firebase-client");
+      const result = await importLocalMedications(
+        account.uid,
+        pendingLocalMedications,
+      );
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // A cópia na nuvem já foi confirmada; seguimos mesmo se o navegador
+        // bloquear a limpeza do armazenamento local.
+      }
+      setPendingLocalMedications([]);
+      setMigrationDismissed(false);
+      setSyncNotice(
+        result.renamed > 0
+          ? `${result.imported} tratamentos transferidos. ${result.renamed} receberam um novo identificador para não sobrescrever dados da nuvem.`
+          : `${result.imported} tratamentos transferidos com segurança para sua conta.`,
+      );
+    } catch {
+      setMigrationError(
+        "A transferência não terminou. Os dados originais continuam neste aparelho; confira a conexão e tente novamente.",
+      );
+    } finally {
+      setMigrationBusy(false);
+    }
+  }
+
   useEffect(() => {
     if (
       "serviceWorker" in navigator &&
@@ -719,8 +1176,16 @@ export default function DoseApp() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(medications));
+    if (!hydrated || firebaseConfigured) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(medications));
+    } catch {
+      queueMicrotask(() =>
+        setOperationError(
+          "O navegador bloqueou o salvamento local. Exporte um backup antes de fechar.",
+        ),
+      );
+    }
   }, [hydrated, medications]);
 
   const todayDoses = useMemo(() => {
@@ -762,17 +1227,36 @@ export default function DoseApp() {
       ? Math.round((resolvedToday / todayDoses.length) * 100)
       : 0;
 
-  function saveMedication(medication: Medication) {
-    setMedications((current) => [...current, medication]);
+  async function saveMedication(medication: Medication) {
+    setOperationError("");
+    if (account) {
+      const { createCloudMedication } = await import("./firebase-client");
+      await createCloudMedication(account.uid, medication);
+    } else {
+      setMedications((current) => [...current, medication]);
+    }
     setShowAdd(false);
     setView("today");
   }
 
-  function updateDose(
+  async function updateDose(
     medicationId: string,
     doseId: string,
     status: Dose["status"],
   ) {
+    setOperationError("");
+    if (account) {
+      try {
+        const { updateCloudDose } = await import("./firebase-client");
+        await updateCloudDose(account.uid, medicationId, doseId, status);
+      } catch {
+        setOperationError(
+          "A marcação não foi sincronizada. Confira sua conexão e tente novamente.",
+        );
+      }
+      return;
+    }
+
     setMedications((current) =>
       current.map((medication) =>
         medication.id !== medicationId
@@ -796,15 +1280,29 @@ export default function DoseApp() {
     );
   }
 
-  function removeMedication(id: string) {
+  async function removeMedication(id: string) {
     if (
       window.confirm(
-        "Remover este medicamento e todo o seu histórico deste dispositivo?",
+        account
+          ? "Remover este medicamento e todo o histórico da sua conta?"
+          : "Remover este medicamento e todo o seu histórico deste dispositivo?",
       )
     ) {
-      setMedications((current) =>
-        current.filter((medication) => medication.id !== id),
-      );
+      setOperationError("");
+      if (account) {
+        try {
+          const { removeCloudMedication } = await import("./firebase-client");
+          await removeCloudMedication(account.uid, id);
+        } catch {
+          setOperationError(
+            "Não foi possível remover o tratamento da nuvem. Tente novamente.",
+          );
+        }
+      } else {
+        setMedications((current) =>
+          current.filter((medication) => medication.id !== id),
+        );
+      }
     }
   }
 
@@ -831,14 +1329,29 @@ export default function DoseApp() {
     URL.revokeObjectURL(url);
   }
 
-  function eraseEverything() {
+  async function eraseEverything() {
     if (
       window.confirm(
-        "Apagar definitivamente todos os tratamentos e registros deste dispositivo?",
+        account
+          ? "Apagar definitivamente todos os tratamentos e registros da sua conta em todos os aparelhos?"
+          : "Apagar definitivamente todos os tratamentos e registros deste dispositivo?",
       )
     ) {
-      setMedications([]);
-      localStorage.removeItem(STORAGE_KEY);
+      setOperationError("");
+      if (account) {
+        try {
+          const { deleteAllCloudData } = await import("./firebase-client");
+          await deleteAllCloudData(account.uid);
+          setSyncNotice("Todos os dados da conta foram apagados.");
+        } catch {
+          setOperationError(
+            "A exclusão não terminou. Confira a conexão antes de tentar novamente.",
+          );
+        }
+      } else {
+        setMedications([]);
+        localStorage.removeItem(STORAGE_KEY);
+      }
     }
   }
 
@@ -846,6 +1359,60 @@ export default function DoseApp() {
     setView(next);
     setMobileMenu(false);
   }
+
+  if (firebaseConfigured && !authReady) {
+    return (
+      <CloudLoadingScreen
+        message="Verificando sua sessão antes de carregar qualquer dado."
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+    );
+  }
+
+  if (firebaseConfigured && !account) {
+    return (
+      <LoginScreen
+        busy={authBusy}
+        error={authError}
+        theme={theme}
+        onSignIn={connectGoogleAccount}
+        onToggleTheme={toggleTheme}
+      />
+    );
+  }
+
+  if (firebaseConfigured && account && !cloudReady) {
+    return (
+      <CloudLoadingScreen
+        message="Carregando somente os tratamentos autorizados para esta conta."
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+    );
+  }
+
+  if (firebaseConfigured && account && cloudError) {
+    return (
+      <CloudErrorScreen
+        message={cloudError}
+        theme={theme}
+        busy={authBusy}
+        onRetry={() => window.location.reload()}
+        onSignOut={disconnectGoogleAccount}
+        onToggleTheme={toggleTheme}
+      />
+    );
+  }
+
+  const accountInitials = account
+    ? (account.displayName ?? account.email ?? "Conta")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join("")
+    : "RA";
 
   const nav = (
     <>
@@ -895,8 +1462,12 @@ export default function DoseApp() {
             <ShieldCheck size={17} />
           </span>
           <p>
-            <strong>Modo local ativo</strong>
-            Seus dados não saem deste dispositivo.
+            <strong>
+              {account ? "Nuvem privada ativa" : "Modo local ativo"}
+            </strong>
+            {account
+              ? "Dados vinculados somente à sua conta."
+              : "Seus dados não saem deste dispositivo."}
           </p>
         </div>
         <button className="help-link">
@@ -928,9 +1499,9 @@ export default function DoseApp() {
             </div>
           </div>
           <div className="topbar-actions">
-            <span className="local-chip">
-              <LockKeyhole size={14} />
-              Privado neste aparelho
+            <span className={`local-chip${account ? " connected" : ""}`}>
+              {account ? <Cloud size={14} /> : <LockKeyhole size={14} />}
+              {account ? "Sincronizado com Google" : "Privado neste aparelho"}
             </span>
             <button
               className="theme-button"
@@ -952,13 +1523,35 @@ export default function DoseApp() {
               <Bell size={19} />
               <span />
             </button>
-            <button className="profile-button" aria-label="Perfil local">
-              RA
+            <button
+              className="profile-button"
+              aria-label={account ? "Abrir ajustes da conta" : "Perfil local"}
+              onClick={() => account && setView("settings")}
+            >
+              {accountInitials}
             </button>
           </div>
         </header>
 
         <div className="content">
+          {operationError && (
+            <div className="sync-banner error" role="alert">
+              <ShieldCheck size={17} />
+              <span>{operationError}</span>
+              <button onClick={() => setOperationError("")} aria-label="Fechar">
+                <X size={16} />
+              </button>
+            </div>
+          )}
+          {syncNotice && (
+            <div className="sync-banner success" role="status">
+              <CheckCircle2 size={17} />
+              <span>{syncNotice}</span>
+              <button onClick={() => setSyncNotice("")} aria-label="Fechar">
+                <X size={16} />
+              </button>
+            </div>
+          )}
           {view === "today" && (
             <>
               <section className="page-heading">
@@ -1004,7 +1597,10 @@ export default function DoseApp() {
                   {!hydrated ? (
                     <div className="loading-state" aria-label="Carregando" />
                   ) : todayDoses.length === 0 ? (
-                    <EmptyToday onAdd={() => setShowAdd(true)} />
+                    <EmptyToday
+                      onAdd={() => setShowAdd(true)}
+                      cloud={Boolean(account)}
+                    />
                   ) : (
                     <div className="dose-list">
                       {todayDoses.map(({ medication, dose }) => (
@@ -1060,8 +1656,9 @@ export default function DoseApp() {
                     <div>
                       <h3>Seus dados, suas regras</h3>
                       <p>
-                        Nada é enviado para nuvem ou usado em anúncios nesta
-                        versão.
+                        {account
+                          ? "A nuvem privada está vinculada à sua conta. Não usamos conteúdo de saúde em anúncios."
+                          : "Nada é enviado para nuvem ou usado em anúncios nesta versão."}
                       </p>
                     </div>
                     <button onClick={() => setView("settings")}>
@@ -1112,7 +1709,10 @@ export default function DoseApp() {
               </div>
 
               {medications.length === 0 ? (
-                <EmptyToday onAdd={() => setShowAdd(true)} />
+                <EmptyToday
+                  onAdd={() => setShowAdd(true)}
+                  cloud={Boolean(account)}
+                />
               ) : (
                 <div className="medication-grid">
                   {medications.map((medication) => {
@@ -1246,16 +1846,28 @@ export default function DoseApp() {
                       <ShieldCheck size={22} />
                     </span>
                     <div>
-                      <h2>Armazenamento local</h2>
-                      <p>Ativo nesta versão de testes</p>
+                      <h2>
+                        {account ? "Nuvem privada" : "Armazenamento local"}
+                      </h2>
+                      <p>
+                        {account
+                          ? "Ativa e isolada por conta"
+                          : "Ativo nesta versão de testes"}
+                      </p>
                     </div>
                   </div>
                   <ul className="privacy-list">
                     <li>
-                      <Check size={16} /> Sem conta ou login
+                      <Check size={16} />{" "}
+                      {account
+                        ? "Regras impedem acesso entre contas"
+                        : "Sem conta ou login"}
                     </li>
                     <li>
-                      <Check size={16} /> Sem banco de dados na nuvem
+                      <Check size={16} />{" "}
+                      {account
+                        ? "Cache do Firestore somente em memória"
+                        : "Sem banco de dados na nuvem"}
                     </li>
                     <li>
                       <Check size={16} /> Sem publicidade comportamental
@@ -1295,25 +1907,76 @@ export default function DoseApp() {
                 <section className="settings-card sync-card">
                   <div className="settings-card-heading">
                     <span className="soft">
-                      <LockKeyhole size={21} />
+                      {account ? <Cloud size={21} /> : <LockKeyhole size={21} />}
                     </span>
                     <div>
                       <h2>Conta e sincronização</h2>
-                      <p>Desativadas durante a validação.</p>
+                      <p>
+                        {account
+                          ? "Sua sessão individual está ativa."
+                          : firebaseConfigured
+                            ? "Entre para usar a nuvem privada."
+                            : "Aguardando a configuração segura do Firebase."}
+                      </p>
                     </div>
                   </div>
-                  <div className="future-row">
+                  <div className={`future-row${account ? " account-row" : ""}`}>
                     <div className="google-g" aria-hidden="true">
                       G
                     </div>
                     <span>
-                      <strong>Continuar com Google</strong>
+                      <strong>
+                        {account?.displayName ??
+                          account?.email ??
+                          "Continuar com Google"}
+                      </strong>
                       <small>
-                        Será ativado apenas após revisão das regras de acesso.
+                        {account?.email ??
+                          "Será ativado após a publicação das regras de acesso."}
                       </small>
                     </span>
-                    <span className="soon-label">Em breve</span>
+                    <span className="soon-label">
+                      {account ? "Conectado" : "Configuração"}
+                    </span>
                   </div>
+                  {account && (
+                    <div className="account-security-details">
+                      <p>
+                        <ShieldCheck size={15} />
+                        App Check:{" "}
+                        {firebaseAppCheckConfigured
+                          ? "configurado neste ambiente"
+                          : "ainda não configurado"}
+                      </p>
+                      <p>
+                        <LockKeyhole size={15} />
+                        O login não autoriza Agenda, Drive ou contatos.
+                      </p>
+                    </div>
+                  )}
+                  {account && pendingLocalMedications.length > 0 && (
+                    <button
+                      className="settings-secondary-button"
+                      onClick={() => {
+                        setMigrationDismissed(false);
+                      }}
+                    >
+                      <Smartphone size={16} />
+                      Transferir {pendingLocalMedications.length} tratamento
+                      {pendingLocalMedications.length === 1 ? "" : "s"} deste
+                      aparelho
+                    </button>
+                  )}
+                  {account && (
+                    <button
+                      className="settings-secondary-button"
+                      onClick={disconnectGoogleAccount}
+                      disabled={authBusy}
+                    >
+                      <LogOut size={16} />
+                      Sair desta conta
+                    </button>
+                  )}
                 </section>
 
                 <section className="settings-card danger-card">
@@ -1322,7 +1985,11 @@ export default function DoseApp() {
                       <Trash2 size={21} />
                     </span>
                     <div>
-                      <h2>Apagar dados deste aparelho</h2>
+                      <h2>
+                        {account
+                          ? "Apagar dados desta conta"
+                          : "Apagar dados deste aparelho"}
+                      </h2>
                       <p>A exclusão não poderá ser desfeita sem um backup.</p>
                     </div>
                   </div>
@@ -1331,7 +1998,9 @@ export default function DoseApp() {
                     onClick={eraseEverything}
                     disabled={medications.length === 0}
                   >
-                    Apagar todos os dados
+                    {account
+                      ? "Apagar dados da nuvem"
+                      : "Apagar todos os dados"}
                   </button>
                 </section>
               </div>
@@ -1360,6 +2029,22 @@ export default function DoseApp() {
           onSave={saveMedication}
         />
       )}
+
+      {account &&
+        cloudReady &&
+        pendingLocalMedications.length > 0 &&
+        !migrationDismissed && (
+        <MigrationDialog
+          count={pendingLocalMedications.length}
+          busy={migrationBusy}
+          error={migrationError}
+          onImport={migrateLocalData}
+          onLater={() => {
+            setMigrationDismissed(true);
+            setMigrationError("");
+          }}
+        />
+        )}
     </div>
   );
 }
