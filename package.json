@@ -9,6 +9,7 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "build:pages": "vite build --config vite.pages.config.ts",
+    "generate:icons": "node scripts/generate-icons.mjs",
     "start": "vinext start",
     "test": "npm run build && node --test tests/rendered-html.test.mjs tests/schedule.test.mjs tests/theme.test.mjs",
     "test:pages": "npm run build:pages && node --test tests/pages-build.test.mjs",
