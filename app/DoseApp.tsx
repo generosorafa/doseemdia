@@ -23,6 +23,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   X,
 } from "lucide-react";
@@ -39,11 +40,25 @@ import {
   type Medication,
   type ScheduleMode,
 } from "./schedule";
+import {
+  nextThemeTransition,
+  resolveTheme,
+  THEME_STORAGE_KEY,
+  type Theme,
+} from "./theme";
 import { useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "dose-em-dia:v1";
 const UNITS = ["comprimido", "cápsula", "mL", "gota", "aplicação", "dose"];
 type View = "today" | "routine" | "history" | "settings";
+
+function applyDocumentTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", theme === "dark" ? "#0e1715" : "#173e38");
+}
 
 type MedicationForm = {
   name: string;
@@ -602,6 +617,58 @@ export default function DoseApp() {
   const [showAdd, setShowAdd] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [medications, setMedications] = useState<Medication[]>([]);
+  const [theme, setTheme] = useState<Theme>("light");
+
+  useEffect(() => {
+    let themeTimer: ReturnType<typeof setTimeout>;
+
+    const syncTheme = () => {
+      const now = new Date();
+      let storedOverride: string | null = null;
+      try {
+        storedOverride = localStorage.getItem(THEME_STORAGE_KEY);
+      } catch {
+        // O tema automático continua disponível se o armazenamento for bloqueado.
+      }
+      const nextTheme = resolveTheme(now, storedOverride);
+
+      if (storedOverride) {
+        try {
+          const parsed = JSON.parse(storedOverride) as { expiresAt?: number };
+          if (
+            !Number.isFinite(parsed.expiresAt) ||
+            Number(parsed.expiresAt) <= now.getTime()
+          ) {
+            localStorage.removeItem(THEME_STORAGE_KEY);
+          }
+        } catch {
+          // O navegador pode bloquear o armazenamento em modo privado.
+        }
+      }
+
+      applyDocumentTheme(nextTheme);
+      setTheme(nextTheme);
+
+      clearTimeout(themeTimer);
+      const delay = Math.max(
+        1000,
+        nextThemeTransition(now).getTime() - now.getTime() + 1000,
+      );
+      themeTimer = setTimeout(syncTheme, delay);
+    };
+
+    const syncWhenVisible = () => {
+      if (document.visibilityState === "visible") syncTheme();
+    };
+
+    syncTheme();
+    document.addEventListener("visibilitychange", syncWhenVisible);
+
+    return () => {
+      clearTimeout(themeTimer);
+      document.removeEventListener("visibilitychange", syncWhenVisible);
+    };
+  }, []);
 
   useEffect(() => {
     let savedMedications: Medication[] = [];
@@ -618,6 +685,25 @@ export default function DoseApp() {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  function toggleTheme() {
+    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+    const now = new Date();
+
+    try {
+      localStorage.setItem(
+        THEME_STORAGE_KEY,
+        JSON.stringify({
+          theme: nextTheme,
+          expiresAt: nextThemeTransition(now).getTime(),
+        }),
+      );
+    } catch {
+      // Ainda permite alternar o tema durante a sessão atual.
+    }
+    applyDocumentTheme(nextTheme);
+    setTheme(nextTheme);
+  }
 
   useEffect(() => {
     if (
@@ -846,6 +932,19 @@ export default function DoseApp() {
               <LockKeyhole size={14} />
               Privado neste aparelho
             </span>
+            <button
+              className="theme-button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+              }
+              title={
+                theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"
+              }
+            >
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              <span>{theme === "dark" ? "Claro" : "Escuro"}</span>
+            </button>
             <button
               className="notification-button"
               aria-label="Notificações"

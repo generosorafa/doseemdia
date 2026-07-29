@@ -4,9 +4,12 @@ import test from "node:test";
 
 test("gera uma entrada estática no caminho do repositório", async () => {
   const html = await readFile("pages-dist/index.html", "utf8");
+  const themeScript = await readFile("pages-dist/theme-init.js", "utf8");
 
   assert.match(html, /\/doseemdia\/assets\/index-[^"]+\.js/);
   assert.match(html, /href="\/doseemdia\/manifest\.webmanifest"/);
+  assert.match(html, /src="\/doseemdia\/theme-init\.js"/);
+  assert.match(themeScript, /hour >= 18 \|\| hour < 6/);
   assert.doesNotMatch(html, /localhost/);
 });
 
