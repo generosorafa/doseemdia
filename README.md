@@ -32,7 +32,17 @@ npm install
 npm run dev
 npm run lint
 npm test
+npm run test:pages
 ```
+
+## GitHub Pages
+
+A versão estática é publicada automaticamente a partir da branch `main` em:
+
+https://generosorafa.github.io/doseemdia/
+
+Ela continua local-first: os medicamentos ficam apenas no navegador usado para
+o teste.
 
 O nome “Dose em Dia” é provisório e precisa de pesquisa de marca e domínio antes
 de um lançamento comercial.

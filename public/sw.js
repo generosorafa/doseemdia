@@ -1,4 +1,4 @@
-const CACHE_NAME = "dose-em-dia-shell-v1";
+const CACHE_NAME = "dose-em-dia-shell-v2";
 const SAFE_DESTINATIONS = new Set([
   "document",
   "script",
@@ -54,7 +54,8 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         if (request.destination === "document") {
-          const shell = await caches.match("/");
+          const shellUrl = new URL("./", self.registration.scope).href;
+          const shell = await caches.match(shellUrl);
           if (shell) return shell;
         }
         return new Response("Conteúdo indisponível sem conexão.", {
