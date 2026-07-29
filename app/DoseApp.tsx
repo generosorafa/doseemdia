@@ -625,7 +625,8 @@ export default function DoseApp() {
       (window.location.protocol === "https:" ||
         window.location.hostname === "localhost")
     ) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+      const workerPath = new URL("sw.js", document.baseURI).pathname;
+      navigator.serviceWorker.register(workerPath).catch(() => {
         // O modo online continua funcionando se o navegador bloquear o registro.
       });
     }
